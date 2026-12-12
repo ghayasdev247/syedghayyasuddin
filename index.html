@@ -100,37 +100,106 @@
     html { font-size: var(--font-scale); scroll-behavior: smooth; scroll-padding-top: 5.5rem; }
     body { background: rgb(var(--canvas)); color: rgb(var(--ink)); }
 
-    /* Dynamic radial glows */
+    /* Dynamic radial glows + animated aurora */
     .glow-layer {
-      position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      position: fixed; inset: 0; z-index: -3; pointer-events: none;
       background:
-        radial-gradient(900px 600px at 15% -10%, var(--glow-a), transparent 60%),
-        radial-gradient(700px 500px at 100% 30%, var(--glow-b), transparent 60%),
-        radial-gradient(600px 500px at 30% 110%, var(--glow-c), transparent 60%);
+        radial-gradient(1000px 650px at 12% -8%, var(--glow-a), transparent 60%),
+        radial-gradient(800px 550px at 96% 24%, var(--glow-b), transparent 60%),
+        radial-gradient(700px 550px at 28% 108%, var(--glow-c), transparent 60%);
+      animation: auroraShift 18s ease-in-out infinite alternate;
+    }
+    @keyframes auroraShift {
+      0% { transform: scale(1) translate3d(0, 0, 0); }
+      100% { transform: scale(1.06) translate3d(-1.5%, 1.5%, 0); }
     }
     .grid-texture {
-      position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
-      background-image: linear-gradient(rgb(var(--line) / .03) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--line) / .03) 1px, transparent 1px);
-      background-size: 56px 56px;
-      mask-image: radial-gradient(ellipse at 50% 0%, #000 30%, transparent 75%);
+      position: fixed; inset: 0; z-index: -2; pointer-events: none; opacity: .6;
+      background-image: linear-gradient(rgb(var(--line) / .035) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--line) / .035) 1px, transparent 1px);
+      background-size: 52px 52px;
+      mask-image: radial-gradient(ellipse at 50% 0%, #000 35%, transparent 78%);
+    }
+    .noise-layer {
+      position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    #ambient-canvas { position: fixed; inset: 0; z-index: -2; pointer-events: none; opacity: .55; }
+    html.hc #ambient-canvas, html.hc .noise-layer { display: none; }
+
+    /* Top scroll progress laser */
+    #scroll-laser {
+      position: fixed; top: 0; left: 0; height: 2.5px; width: 0; z-index: 60; pointer-events: none;
+      background: linear-gradient(90deg, #2563EB, #22D3EE, #FBBF24);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.75);
+      transition: width 0.08s linear;
     }
 
-    /* Bento card: glass surface + micro-border + cursor glow */
+    /* Bento card: specular glass + micro-border + cursor glow */
     .bento {
       position: relative; overflow: hidden; isolation: isolate;
       background: var(--surface);
-      -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
-      border: 1px solid rgb(var(--line) / .1);
+      -webkit-backdrop-filter: blur(28px) saturate(140%); backdrop-filter: blur(28px) saturate(140%);
+      border: 1px solid rgb(var(--line) / .11);
       border-radius: 1.75rem;
-      transition: border-color .3s ease, transform .3s cubic-bezier(.16,1,.3,1), box-shadow .3s ease;
+      box-shadow: inset 0 1px 0 rgb(var(--line) / .12), 0 18px 40px -26px rgba(2, 6, 23, .65);
+      transition: border-color .35s ease, transform .35s cubic-bezier(.16,1,.3,1), box-shadow .35s ease;
     }
     .bento::before {
       content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .35s;
-      background: radial-gradient(500px circle at var(--mx, 50%) var(--my, 50%), rgba(59,130,246,.12), transparent 45%);
+      background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 50%), rgba(59,130,246,.16), rgba(34,211,238,.06) 35%, transparent 60%);
     }
     .bento:hover::before { opacity: 1; }
-    .bento-hover:hover { border-color: rgba(59,130,246,.45); transform: translateY(-2px); box-shadow: 0 24px 48px -24px rgba(2,6,23,.6); }
-    html.hc .bento { border: 2px solid #fff; background: #000; }
+    .bento-hover:hover {
+      border-color: rgba(59,130,246,.52);
+      transform: translateY(-4px);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 28px 60px -24px rgba(2,6,23,.8), 0 0 36px -12px rgba(37,99,235,.32);
+    }
+    html.hc .bento { border: 2px solid #fff; background: #000; box-shadow: none; }
+
+    /* Flagship animated gradient border beam on Hero */
+    .hero-beam { position: relative; }
+    .hero-beam::after {
+      content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; z-index: 2;
+      background: linear-gradient(120deg, rgba(37,99,235,.65), rgba(34,211,238,.55), rgba(251,191,36,.4), rgba(37,99,235,.65));
+      background-size: 300% 300%;
+      animation: borderShimmer 8s ease infinite;
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor; mask-composite: exclude;
+    }
+    @keyframes borderShimmer { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+    html.hc .hero-beam::after { display: none; }
+
+    /* Shimmer sweep on flagship CTA buttons */
+    .btn-shimmer { position: relative; overflow: hidden; }
+    .btn-shimmer::after {
+      content: ''; position: absolute; top: 0; left: -120%; width: 70%; height: 100%;
+      background: linear-gradient(105deg, transparent, rgba(255,255,255,.28), transparent);
+      transition: left .65s cubic-bezier(.16,1,.3,1);
+    }
+    .btn-shimmer:hover::after { left: 130%; }
+
+    /* Animated gradient text */
+    .text-shimmer {
+      background-size: 200% auto;
+      animation: textShine 6s linear infinite;
+    }
+    @keyframes textShine { to { background-position: 200% center; } }
+
+    /* Seamless infinite tech marquee */
+    .marquee-wrap {
+      overflow: hidden;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    }
+    .marquee-track {
+      display: flex; width: max-content; gap: 0.75rem;
+      animation: marquee 30s linear infinite;
+    }
+    .marquee-wrap:hover .marquee-track { animation-play-state: paused; }
+    @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+    /* Active nav highlight */
+    .nav-active { color: rgb(var(--ink)) !important; background: rgb(var(--line) / .08); }
 
     .chip { font-family: ui-monospace, "Fira Code", monospace; font-size: .7rem; padding: .2rem .55rem; border-radius: .5rem; border: 1px solid rgb(var(--line) / .1); background: rgb(var(--line) / .04); color: rgb(var(--muted)); }
     .eyebrow { font-family: ui-monospace, "Fira Code", monospace; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; }
@@ -178,8 +247,11 @@
   </style>
 </head>
 <body class="font-sans antialiased min-h-screen overflow-x-hidden selection:bg-primary-600 selection:text-white">
+  <div id="scroll-laser" aria-hidden="true"></div>
   <div class="glow-layer" aria-hidden="true"></div>
+  <canvas id="ambient-canvas" aria-hidden="true"></canvas>
   <div class="grid-texture" aria-hidden="true"></div>
+  <div class="noise-layer" aria-hidden="true"></div>
 
   <div id="sr-announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
   <a href="#main-content" class="skip-nav">Skip to main content</a>
@@ -238,34 +310,37 @@
       <div class="grid grid-cols-1 md:grid-cols-6 lg:grid-cols-12 gap-4">
 
         <!-- Hero unit -->
-        <div class="bento reveal md:col-span-6 lg:col-span-8 p-6 sm:p-10 flex flex-col justify-between gap-8 min-h-[420px]">
+        <div class="bento hero-beam reveal md:col-span-6 lg:col-span-8 p-6 sm:p-10 flex flex-col justify-between gap-8 min-h-[440px]">
           <div class="space-y-6">
-            <p class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
-              <span class="relative flex w-2 h-2" aria-hidden="true"><span class="absolute inline-flex w-full h-full rounded-full bg-emerald-400 opacity-75 animate-ping"></span><span class="relative inline-flex w-2 h-2 rounded-full bg-emerald-500"></span></span>
-              Available for Projects &amp; Consulting
-            </p>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <p class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-semibold shadow-sm shadow-emerald-500/10">
+                <span class="relative flex w-2 h-2" aria-hidden="true"><span class="absolute inline-flex w-full h-full rounded-full bg-emerald-400 opacity-75 animate-ping"></span><span class="relative inline-flex w-2 h-2 rounded-full bg-emerald-500"></span></span>
+                Available for Projects &amp; Consulting
+              </p>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-line/10 bg-line/5 text-xs font-mono text-muted">★ WCAG 2.2 AA Flagship</span>
+            </div>
             <div class="space-y-3">
               <p class="eyebrow text-primary-600 dark:text-primary-400">Syed Ghayyas Ud Din · Multan, PK</p>
-              <h1 id="hero-title" class="font-display font-extrabold tracking-tight text-4xl sm:text-5xl lg:text-6xl leading-[1.05]">
-                Software Developer, <span class="bg-gradient-to-r from-primary-500 via-secondary-400 to-secondary-300 bg-clip-text text-transparent">AI Integrator</span>, Educator &amp; Digital Solutions Builder.
+              <h1 id="hero-title" class="font-display font-extrabold tracking-[-0.03em] text-4xl sm:text-5xl lg:text-6xl leading-[1.04]">
+                Software Developer, <span class="text-shimmer bg-gradient-to-r from-primary-400 via-secondary-300 to-accent-300 bg-clip-text text-transparent">AI Integrator</span>, Educator &amp; Digital Solutions Builder.
               </h1>
             </div>
             <p class="text-base sm:text-lg text-muted max-w-2xl leading-relaxed">
               I ship lightweight Android utilities, Gemini-powered automations and studio-grade vocal production, and I design every one of them to work with screen readers first.
             </p>
-            <p class="font-mono text-sm text-muted" aria-hidden="true">
-              <span class="text-secondary-600 dark:text-secondary-400">$</span> now_building <span class="text-ink" id="typing-text"></span><span class="animate-pulse text-secondary-500">▍</span>
+            <p class="font-mono text-sm text-muted px-3.5 py-2 rounded-xl bg-canvas/50 border border-line/10 w-fit" aria-hidden="true">
+              <span class="text-secondary-600 dark:text-secondary-400">$</span> now_building <span class="text-ink font-medium" id="typing-text"></span><span class="animate-pulse text-secondary-500">▍</span>
             </p>
           </div>
 
           <!-- Quick action bar -->
           <div class="flex flex-wrap gap-3">
-            <a href="https://wa.me/923185037980?text=Hello%20Syed%20Ghayyas%2C%20I%27d%20like%20to%20hire%20you%20for%20a%20project." target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary-600 hover:bg-primary-500 text-white font-semibold text-sm shadow-xl shadow-primary-600/30">
+            <a href="https://wa.me/923185037980?text=Hello%20Syed%20Ghayyas%2C%20I%27d%20like%20to%20hire%20you%20for%20a%20project." target="_blank" rel="noopener" class="btn-shimmer inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-primary-600 via-primary-500 to-secondary-500 hover:brightness-110 text-white font-semibold text-sm shadow-xl shadow-primary-600/35">
               Hire Me
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
             </a>
-            <a href="#projects" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-line/15 hover:border-secondary-400/60 hover:bg-line/5 font-semibold text-sm">Live Projects</a>
-            <button type="button" onclick="downloadCV()" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-line/15 hover:border-accent-400/60 hover:bg-line/5 font-semibold text-sm">
+            <a href="#projects" class="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl border border-line/15 hover:border-secondary-400/60 hover:bg-line/5 font-semibold text-sm transition-colors">Live Projects</a>
+            <button type="button" onclick="downloadCV()" class="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl border border-line/15 hover:border-accent-400/60 hover:bg-line/5 font-semibold text-sm transition-colors">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg>
               Download CV
             </button>
@@ -273,11 +348,12 @@
         </div>
 
         <!-- Portrait -->
-        <figure class="bento reveal md:col-span-3 lg:col-span-4 p-3 flex flex-col">
-          <div class="relative flex-1 min-h-[300px] rounded-[1.25rem] overflow-hidden bg-canvas2">
-            <img src="profile.jpg" alt="Portrait of Syed Ghayyas Ud Din" class="absolute inset-0 w-full h-full object-cover object-top" loading="eager">
-            <div class="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/85 via-black/40 to-transparent">
-              <figcaption class="text-white">
+        <figure class="bento hero-beam tilt-card reveal md:col-span-3 lg:col-span-4 p-3 flex flex-col">
+          <div class="relative flex-1 min-h-[320px] rounded-[1.25rem] overflow-hidden bg-canvas2">
+            <img src="profile.jpg" alt="Portrait of Syed Ghayyas Ud Din" class="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-700 hover:scale-105" loading="eager">
+            <div class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 font-mono text-[10px] text-emerald-300">● MULTAN · PK</div>
+            <div class="absolute inset-x-0 bottom-0 p-5 bg-gradient-to-t from-black/90 via-black/45 to-transparent">
+              <figcaption class="text-white space-y-0.5">
                 <span class="block font-display font-bold text-lg">Syed Ghayyas Ud Din</span>
                 <span class="block text-xs text-slate-200">Special Education Scholar · BZU Multan</span>
               </figcaption>
@@ -313,6 +389,52 @@
           </span>
           <h2 class="font-display font-bold">Special Education Scholar</h2>
           <div class="flex flex-wrap gap-1.5"><span class="chip">BZU Multan</span><span class="chip">Inclusive UI</span></div>
+        </div>
+      </div>
+
+      <!-- Impact Metrics & Tech Stack Marquee -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
+        <div class="bento reveal p-5 flex flex-col justify-between gap-1">
+          <span class="font-display font-extrabold text-3xl sm:text-4xl bg-gradient-to-r from-primary-400 to-secondary-400 bg-clip-text text-transparent"><span class="stat-num" data-target="6">6</span>+</span>
+          <span class="text-xs font-mono text-muted uppercase tracking-wider">Core Apps Shipped</span>
+        </div>
+        <div class="bento reveal p-5 flex flex-col justify-between gap-1">
+          <span class="font-display font-extrabold text-3xl sm:text-4xl bg-gradient-to-r from-secondary-400 to-emerald-400 bg-clip-text text-transparent"><span class="stat-num" data-target="30">30</span>+</span>
+          <span class="text-xs font-mono text-muted uppercase tracking-wider">Studio Productions</span>
+        </div>
+        <div class="bento reveal p-5 flex flex-col justify-between gap-1">
+          <span class="font-display font-extrabold text-3xl sm:text-4xl bg-gradient-to-r from-accent-400 to-primary-400 bg-clip-text text-transparent"><span class="stat-num" data-target="2">2</span>+ yrs</span>
+          <span class="text-xs font-mono text-muted uppercase tracking-wider">Assistive Tech Teaching</span>
+        </div>
+        <div class="bento reveal p-5 flex flex-col justify-between gap-1">
+          <span class="font-display font-extrabold text-3xl sm:text-4xl text-emerald-400">AA</span>
+          <span class="text-xs font-mono text-muted uppercase tracking-wider">WCAG 2.2 Accessible</span>
+        </div>
+      </div>
+
+      <div class="bento reveal mt-4 py-3.5 px-4 marquee-wrap" aria-label="Core technologies and tools">
+        <div class="marquee-track font-mono text-xs text-muted">
+          <span class="chip !text-xs !py-1.5 !px-3">⚡ AndroLua+</span>
+          <span class="chip !text-xs !py-1.5 !px-3">⚛ React Native</span>
+          <span class="chip !text-xs !py-1.5 !px-3">⚙ C/C++ NDK</span>
+          <span class="chip !text-xs !py-1.5 !px-3">✦ Google Gemini API</span>
+          <span class="chip !text-xs !py-1.5 !px-3">🎙 REAPER DAW 48kHz</span>
+          <span class="chip !text-xs !py-1.5 !px-3">👁 Multimodal OCR</span>
+          <span class="chip !text-xs !py-1.5 !px-3">🔊 Android TTS / STT</span>
+          <span class="chip !text-xs !py-1.5 !px-3">🐍 Python Automation</span>
+          <span class="chip !text-xs !py-1.5 !px-3">♿ WCAG 2.2 AA · NVDA · TalkBack</span>
+          <span class="chip !text-xs !py-1.5 !px-3">🎓 BZU Multan</span>
+          <!-- Duplicate for seamless loop -->
+          <span class="chip !text-xs !py-1.5 !px-3" aria-hidden="true">⚡ AndroLua+</span>
+          <span class="chip !text-xs !py-1.5 !px-3" aria-hidden="true">⚛ React Native</span>
+          <span class="chip !text-xs !py-1.5 !px-3" aria-hidden="true">⚙ C/C++ NDK</span>
+          <span class="chip !text-xs !py-1.5 !px-3" aria-hidden="true">✦ Google Gemini API</span>
+          <span class="chip !text-xs !py-1.5 !px-3" aria-hidden="true">🎙 REAPER DAW 48kHz</span>
+          <span class="chip !text-xs !py-1.5 !px-3" aria-hidden="true">👁 Multimodal OCR</span>
+          <span class="chip !text-xs !py-1.5 !px-3" aria-hidden="true">🔊 Android TTS / STT</span>
+          <span class="chip !text-xs !py-1.5 !px-3" aria-hidden="true">🐍 Python Automation</span>
+          <span class="chip !text-xs !py-1.5 !px-3" aria-hidden="true">♿ WCAG 2.2 AA · NVDA · TalkBack</span>
+          <span class="chip !text-xs !py-1.5 !px-3" aria-hidden="true">🎓 BZU Multan</span>
         </div>
       </div>
     </section>
@@ -728,11 +850,46 @@
   </main>
 
   <!-- ===================== FOOTER ===================== -->
-  <footer class="border-t border-line/10">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-10 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-muted">
-      <p>© <span id="year">2026</span> Syed Ghayyas Ud Din · Multan, Pakistan</p>
-      <p class="font-mono text-xs">WCAG 2.2 AA · Built with Gemini &amp; web standards</p>
-      <a href="#hero" class="hover:text-ink">Back to top ↑</a>
+  <footer class="border-t border-line/10 bg-canvas2/40 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-12 space-y-8">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+        <div class="md:col-span-5 space-y-3">
+          <div class="flex items-center gap-3">
+            <img src="profile.jpg" alt="" class="w-10 h-10 rounded-xl object-cover object-top ring-1 ring-line/20">
+            <div>
+              <p class="font-display font-bold text-base">Syed Ghayyas Ud Din</p>
+              <p class="font-mono text-xs text-muted">Software · AI · Audio · Special Education</p>
+            </div>
+          </div>
+          <p class="text-sm text-muted max-w-sm leading-relaxed">Building accessible Android tools, Gemini AI workflows, and broadcast-grade vocal audio from Multan, Pakistan.</p>
+        </div>
+        <div class="md:col-span-4 space-y-2 text-sm">
+          <p class="eyebrow text-muted">Explore</p>
+          <div class="grid grid-cols-2 gap-1.5 text-muted">
+            <a href="#audio-lab" class="hover:text-ink">Audio Lab</a>
+            <a href="#ai-playground" class="hover:text-ink">AI Playground</a>
+            <a href="#projects" class="hover:text-ink">Projects</a>
+            <a href="#media" class="hover:text-ink">V I Studio (30)</a>
+            <a href="#education" class="hover:text-ink">BZU Special Ed</a>
+            <a href="#contact" class="hover:text-ink">Contact</a>
+          </div>
+        </div>
+        <div class="md:col-span-3 space-y-2 text-sm">
+          <p class="eyebrow text-muted">Connect</p>
+          <div class="flex flex-wrap gap-2">
+            <a href="https://www.youtube.com/channel/UCY74Qod3TmVGDzqrhvKIIPw" target="_blank" rel="noopener" class="chip hover:text-ink">YouTube</a>
+            <a href="https://www.tiktok.com/@ghayas4066" target="_blank" rel="noopener" class="chip hover:text-ink">TikTok</a>
+            <a href="https://www.instagram.com/ghayas4066" target="_blank" rel="noopener" class="chip hover:text-ink">Instagram</a>
+            <a href="https://github.com/ghayasdev247" target="_blank" rel="noopener" class="chip hover:text-ink">GitHub</a>
+            <a href="https://wa.me/923185037980" target="_blank" rel="noopener" class="chip hover:text-ink">WhatsApp</a>
+          </div>
+        </div>
+      </div>
+      <div class="pt-6 border-t border-line/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted">
+        <p>© <span id="year">2026</span> Syed Ghayyas Ud Din · Multan, Pakistan</p>
+        <p class="font-mono">WCAG 2.2 AA · Press <kbd class="px-1.5 py-0.5 rounded border border-line/15">Ctrl K</kbd> for commands</p>
+        <a href="#hero" class="font-semibold hover:text-ink">Back to top ↑</a>
+      </div>
     </div>
   </footer>
 
@@ -1641,6 +1798,102 @@
         else if (!$('cmd-palette').classList.contains('hidden')) trapFocus(e, $('cmd-palette'));
       }
     });
+
+    /* ================= FLAGSHIP POLISH (LASER, TILT, COUNTERS, AMBIENT CANVAS) ================= */
+    // Scroll laser & active nav highlight
+    const navLinks = [...document.querySelectorAll('header nav[aria-label="Main"] a')];
+    const navSections = navLinks.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+    function onScroll() {
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0;
+      const laser = $('scroll-laser');
+      if (laser) laser.style.width = pct + '%';
+      let activeId = '';
+      for (const sec of navSections) {
+        if (sec.getBoundingClientRect().top <= 160) activeId = '#' + sec.id;
+      }
+      navLinks.forEach(a => a.classList.toggle('nav-active', a.getAttribute('href') === activeId));
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    // Subtle 3D tilt on hero portrait card
+    document.querySelectorAll('.tilt-card').forEach(card => {
+      card.addEventListener('pointermove', e => {
+        if (prefersReducedMotion()) return;
+        const r = card.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width - 0.5;
+        const y = (e.clientY - r.top) / r.height - 0.5;
+        card.style.transform = `perspective(900px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 5).toFixed(2)}deg) translateY(-2px)`;
+      });
+      card.addEventListener('pointerleave', () => { card.style.transform = ''; });
+    });
+
+    // Animated stat counters
+    if ('IntersectionObserver' in window) {
+      const statIo = new IntersectionObserver(entries => {
+        entries.forEach(en => {
+          if (!en.isIntersecting) return;
+          const el = en.target, target = +el.dataset.target;
+          statIo.unobserve(el);
+          if (prefersReducedMotion()) { el.textContent = target; return; }
+          const start = performance.now(), dur = 900;
+          (function step(now) {
+            const t = Math.min(1, (now - start) / dur);
+            el.textContent = Math.round((1 - Math.pow(1 - t, 3)) * target);
+            if (t < 1) requestAnimationFrame(step);
+          })(start);
+        });
+      }, { threshold: 0.4 });
+      document.querySelectorAll('.stat-num').forEach(el => statIo.observe(el));
+    }
+
+    // Subtle luminous constellation canvas
+    (function initAmbientCanvas() {
+      const canvas = $('ambient-canvas'); if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let w = 0, h = 0, pts = [];
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+        const count = Math.min(48, Math.max(18, Math.floor((w * h) / 36000)));
+        pts = Array.from({ length: count }, () => ({
+          x: Math.random() * w, y: Math.random() * h,
+          vx: (Math.random() - 0.5) * 0.28, vy: (Math.random() - 0.5) * 0.28,
+          r: Math.random() * 1.6 + 0.6
+        }));
+      }
+      resize();
+      window.addEventListener('resize', resize, { passive: true });
+      function frame() {
+        if (!prefersReducedMotion() && !document.documentElement.classList.contains('hc')) {
+          ctx.clearRect(0, 0, w, h);
+          const dark = document.documentElement.classList.contains('dark');
+          const dotColor = dark ? 'rgba(96, 165, 250, 0.45)' : 'rgba(37, 99, 235, 0.25)';
+          const lineRgb = dark ? '34, 211, 238' : '37, 99, 235';
+          for (let i = 0; i < pts.length; i++) {
+            const p = pts[i];
+            p.x += p.vx; p.y += p.vy;
+            if (p.x < 0 || p.x > w) p.vx *= -1;
+            if (p.y < 0 || p.y > h) p.vy *= -1;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fillStyle = dotColor; ctx.fill();
+            for (let j = i + 1; j < pts.length; j++) {
+              const q = pts[j], dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy);
+              if (d < 135) {
+                ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y);
+                ctx.strokeStyle = `rgba(${lineRgb}, ${((1 - d / 135) * (dark ? 0.14 : 0.08)).toFixed(3)})`;
+                ctx.lineWidth = 0.8; ctx.stroke();
+              }
+            }
+          }
+        } else {
+          ctx.clearRect(0, 0, w, h);
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    })();
 
     /* ================= MISC ================= */
     $('year').textContent = new Date().getFullYear();
