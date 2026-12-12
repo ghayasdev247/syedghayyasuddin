@@ -397,10 +397,13 @@
 
         <!-- AI Playground Bento -->
         <div id="ai-playground" class="bento reveal lg:col-span-5 p-6 sm:p-8 flex flex-col gap-5" aria-labelledby="ai-title">
-          <div class="space-y-1.5">
-            <p class="eyebrow text-accent-700 dark:text-accent-400">AI Playground · Gemini Flash</p>
-            <h2 id="ai-title" class="font-display font-bold text-2xl sm:text-3xl">Try the workflows</h2>
-            <p class="text-sm text-muted">The same OCR, text-to-speech and summary pipelines I build into my apps, running right here.</p>
+          <div class="flex items-start justify-between gap-3">
+            <div class="space-y-1.5">
+              <p class="eyebrow text-accent-700 dark:text-accent-400">AI Playground · Gemini + Local OCR</p>
+              <h2 id="ai-title" class="font-display font-bold text-2xl sm:text-3xl">Try the workflows</h2>
+              <p class="text-sm text-muted">OCR, text-to-speech and summary pipelines. Works locally out of the box, or with your own Gemini API key.</p>
+            </div>
+            <button type="button" onclick="promptGeminiKey()" class="key-status-btn shrink-0 px-2.5 py-1.5 rounded-lg border border-line/15 hover:bg-line/5 font-mono text-[11px] text-muted hover:text-ink" title="Set Gemini API Key (stored in your browser only)">API Key</button>
           </div>
 
           <div role="tablist" aria-label="AI workflow" class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-line/5 border border-line/10 text-sm font-semibold">
@@ -824,9 +827,12 @@
           <p class="font-mono text-[10px] text-emerald-700 dark:text-emerald-400">● Gemini Flash</p>
         </div>
       </div>
-      <button type="button" onclick="toggleAiBot()" class="p-2 rounded-lg hover:bg-line/5" aria-label="Close chat">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="promptGeminiKey()" class="key-status-btn px-2 py-1 rounded-lg border border-line/15 hover:bg-line/5 font-mono text-[10px] text-muted hover:text-ink" title="Set Gemini API Key">API Key</button>
+        <button type="button" onclick="toggleAiBot()" class="p-2 rounded-lg hover:bg-line/5" aria-label="Close chat">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
     </div>
     <div class="flex gap-1.5 px-3 py-2 overflow-x-auto no-scrollbar border-b border-line/10 text-xs">
       <button type="button" onclick="quickPrompt('How do you build apps using AI?')" class="chip whitespace-nowrap hover:text-ink">Building apps with AI</button>
@@ -844,10 +850,28 @@
   </div>
 
   <script>
-    const GEMINI_API_KEY = "AIzaSyBMCtpw6BrgjyjVKllxaoio-Ye5uda75e4";
-    const GEMINI_MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-1.5-flash"];
+    const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
     const $ = (id) => document.getElementById(id);
     const prefersReducedMotion = () => document.documentElement.classList.contains('reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function getGeminiKey() { return (localStorage.getItem('sg-gemini-key') || '').trim(); }
+    function updateKeyButtons() {
+      const has = !!getGeminiKey();
+      document.querySelectorAll('.key-status-btn').forEach(b => {
+        b.textContent = has ? 'Gemini ✓' : 'API Key';
+        b.classList.toggle('text-emerald-500', has);
+      });
+    }
+    function promptGeminiKey() {
+      const cur = getGeminiKey();
+      const val = prompt('Enter your Google AI Studio Gemini API Key (saved only in your browser localStorage, leave empty to clear):', cur);
+      if (val === null) return;
+      if (val.trim()) localStorage.setItem('sg-gemini-key', val.trim());
+      else localStorage.removeItem('sg-gemini-key');
+      updateKeyButtons();
+      announce(val.trim() ? 'Gemini API key saved in browser' : 'Gemini API key cleared');
+    }
+    updateKeyButtons();
 
     /* ---------------- Shared helpers ---------------- */
     function announce(msg, log) {
@@ -858,9 +882,11 @@
     }
 
     async function callGemini(parts) {
+      const key = getGeminiKey();
+      if (!key) throw new Error('NO_KEY');
       for (const model of GEMINI_MODELS) {
         try {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`, {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ contents: [{ role: 'user', parts }] })
@@ -869,8 +895,14 @@
             const data = await res.json();
             const text = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
             if (text) return text;
+          } else if (res.status === 403 || res.status === 400) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err?.error?.message || `HTTP ${res.status}`);
           }
-        } catch (err) { console.warn(`Gemini model ${model} failed`, err); }
+        } catch (err) {
+          if (/leaked|API key|403|400/i.test(err.message)) throw err;
+          console.warn(`Gemini model ${model} failed`, err);
+        }
       }
       throw new Error('All Gemini models failed');
     }
@@ -1182,28 +1214,65 @@
       const f = e.target.files[0];
       $('ocr-file-name').textContent = f ? `${f.name} · ${(f.size / 1024).toFixed(0)} KB` : 'Urdu or English · JPG / PNG · max 4 MB';
     });
+    function loadTesseract() {
+      if (window.Tesseract) return Promise.resolve(window.Tesseract);
+      return new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        s.onload = () => res(window.Tesseract);
+        s.onerror = () => rej(new Error('Failed to load OCR engine'));
+        document.head.appendChild(s);
+      });
+    }
     async function runOCR() {
       const f = $('ocr-file').files[0];
       if (!f) { setOutput('// Choose an image first.', 'error'); return announce('Please choose an image first'); }
       if (f.size > 4 * 1024 * 1024) { return setOutput('// Image is larger than 4 MB.', 'error'); }
-      setOutput('› Reading image with Gemini Vision…', 'busy');
+      if (getGeminiKey()) {
+        setOutput('› Reading image with Gemini Vision…', 'busy');
+        try {
+          const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(f); });
+          const text = await callGemini([
+            { text: 'Extract all readable text from this image exactly as written (Urdu and/or English). Preserve line breaks. Output only the extracted text.' },
+            { inline_data: { mime_type: f.type || 'image/jpeg', data: b64 } }
+          ]);
+          setOutput(text, 'ok'); return announce('Text extracted');
+        } catch (err) {
+          console.warn('Gemini OCR fallback to local Tesseract:', err.message);
+        }
+      }
+      setOutput('› Loading local OCR engine (no API key needed)…', 'busy');
       try {
-        const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(f); });
-        const text = await callGemini([
-          { text: 'Extract all readable text from this image exactly as written (Urdu and/or English). Preserve line breaks. Output only the extracted text.' },
-          { inline_data: { mime_type: f.type || 'image/jpeg', data: b64 } }
-        ]);
-        setOutput(text, 'ok'); announce('Text extracted');
-      } catch { setOutput('// OCR failed. Please try again later.', 'error'); }
+        const T = await loadTesseract();
+        const url = URL.createObjectURL(f);
+        const { data: { text } } = await T.recognize(url, 'eng', {
+          logger: m => { if (m.status === 'recognizing text') setOutput(`› Extracting text locally… ${Math.round((m.progress || 0) * 100)}%`, 'busy'); }
+        });
+        URL.revokeObjectURL(url);
+        const clean = (text || '').trim();
+        setOutput(clean || '// No readable text detected in this image.', clean ? 'ok' : 'error');
+        announce(clean ? 'Text extracted' : 'No text detected');
+      } catch {
+        setOutput('// Local OCR failed. Check your connection or add a Gemini API key.', 'error');
+      }
+    }
+    function localSummary(txt) {
+      const sents = txt.replace(/\s+/g, ' ').split(/(?<=[.!?۔])\s+/).filter(s => s.length > 20);
+      if (!sents.length) return '• ' + txt.slice(0, 220) + '\n\nKey takeaway: ' + txt.slice(0, 120);
+      const top = sents.slice(0, Math.min(4, sents.length));
+      return top.map(s => '• ' + s).join('\n') + '\n\nKey takeaway: ' + top[0];
     }
     async function runSummary() {
       const txt = $('sum-text').value.trim();
       if (txt.length < 40) { setOutput('// Paste at least a few sentences to summarise.', 'error'); return announce('Please paste more text'); }
-      setOutput('› Summarising with Gemini Flash…', 'busy');
-      try {
-        const text = await callGemini([{ text: `Summarise the following into 3–6 concise bullet points (use "•"), then one line starting "Key takeaway:". Reply in the same language as the input.\n\n${txt}` }]);
-        setOutput(text, 'ok'); announce('Summary ready');
-      } catch { setOutput('// Summary failed. Please try again later.', 'error'); }
+      if (getGeminiKey()) {
+        setOutput('› Summarising with Gemini Flash…', 'busy');
+        try {
+          const text = await callGemini([{ text: `Summarise the following into 3–6 concise bullet points (use "•"), then one line starting "Key takeaway:". Reply in the same language as the input.\n\n${txt}` }]);
+          setOutput(text, 'ok'); return announce('Summary ready');
+        } catch (err) { console.warn('Gemini summary fallback:', err.message); }
+      }
+      setOutput(localSummary(txt), 'ok'); announce('Summary ready');
     }
 
     // Text-to-speech (browser engine)
@@ -1365,6 +1434,25 @@
       return d;
     }
     const SYSTEM_PROMPT = "You are the official AI Twin of Syed Ghayyas Ud Din (also Syed Ghiyas Ud Din), a Software Developer, AI Integrator, Educator and Digital Solutions Builder in Multan, Pakistan, pursuing a BS in Special Education at Bahauddin Zakariya University (BZU Multan). He builds software with AI and prompt engineering: AndroLua+, React Native, C/C++ NDK, Python automation and Google Gemini APIs (OCR, STT/TTS). Projects: JARVIS Utility Engine, AI Media Note Taker, IPTV Aggregator, Modular Voice Calculator, OCR & TTS Reader, OTA Update System. He produces studio-quality devotional audio (Naat, Hamd, Manqabat, Tilawat) in REAPER DAW and champions accessibility for visually impaired people. Contact: WhatsApp +923185037980, email vistudio247@gmail.com. Reply professionally, concisely and warmly.";
+    function localTwinReply(q) {
+      const s = q.toLowerCase();
+      if (/reaper|audio|naat|hamd|vocal|eq|reverb|daw|sound/.test(s)) {
+        return "In REAPER DAW, Ghayyas uses a 24-bit/48kHz vocal chain tailored for Naat, Hamd, Manqabat & Tilawat: Preamp + 80Hz High-Pass Filter → Dynamic De-Esser (6.5kHz) → ReaTune → Surgical Parametric EQ → 1176 Opto Compressor → Spatial Hall Reverb (2.8s). You can test it live in the Audio Lab section!";
+      }
+      if (/bzu|education|special|university|multan|blind|access|wcag|nvda|talkback/.test(s)) {
+        return "Syed Ghayyas Ud Din is pursuing a BS in Special Education (2024–2028) at Bahauddin Zakariya University (BZU), Multan. He also volunteered for 2 years teaching mobile accessibility software at Leo Institute (Sargodha) and builds WCAG 2.2 AA apps tested with TalkBack & NVDA.";
+      }
+      if (/project|app|jarvis|iptv|calc|ocr|ota|notetaker|androlua|react/.test(s)) {
+        return "Ghayyas builds apps using AI prompt engineering with AndroLua+, React Native, C/C++ NDK, and Python:\n• JARVIS Utility Engine\n• AI Media Note Taker\n• Dual-Mode IPTV Hub\n• Modular Voice Calculator\n• OCR & Multilingual TTS Reader\n• Cloud OTA Update System";
+      }
+      if (/youtube|tiktok|insta|video|channel|social|studio/.test(s)) {
+        return "You can watch all 30 videos from V I Studio right in the Media section above, or follow Ghayyas on TikTok (@ghayas4066), Instagram (@ghayas4066), and GitHub (ghayasdev247).";
+      }
+      if (/contact|whatsapp|phone|email|hire|number/.test(s)) {
+        return "You can reach Syed Ghayyas directly on WhatsApp at +92 318 5037980 / +92 329 4715411, or email vistudio247@gmail.com.";
+      }
+      return "I'm Syed Ghayyas Ud Din's AI Twin! Ghayyas is a Software Developer (AndroLua+, React Native, C/C++ NDK), AI Integrator (Gemini API, OCR, TTS), REAPER Audio Engineer, and BS Special Education Scholar at BZU Multan.\n\nAsk me about his projects, REAPER vocal chain, BZU studies, or contact (+92 318 5037980). (Tip: Click 'API Key' above to connect your own Gemini key for open-ended AI chat.)";
+    }
     async function handleAiChat(e) {
       e.preventDefault();
       const input = $('ai-input'); const q = input.value.trim(); if (!q) return;
@@ -1375,7 +1463,7 @@
         const reply = await callGemini([{ text: `${SYSTEM_PROMPT}\n\nUser question: ${q}` }]);
         loading.remove(); bubble(reply, 'bot');
       } catch {
-        loading.remove(); bubble('Sorry, the AI twin is unavailable right now. Please message on WhatsApp: +92 318 5037980.', 'bot', 'text-red-600 dark:text-red-400');
+        loading.remove(); bubble(localTwinReply(q), 'bot');
       }
     }
 
