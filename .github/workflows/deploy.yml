@@ -23,9 +23,10 @@ jobs:
 
       - name: Stage static site
         run: |
-          mkdir -p _site/public
+          mkdir -p _site/public _site/downloads
           cp index.html profile.jpg cv.pdf sw.js offline.html _site/
           cp -r public/* _site/public/ 2>/dev/null || true
+          cp -r downloads/* _site/downloads/ 2>/dev/null || true
           touch _site/.nojekyll
 
       - name: Setup Pages
