@@ -139,11 +139,11 @@
     .bento {
       position: relative; overflow: hidden; isolation: isolate; min-width: 0;
       background: var(--surface);
-      -webkit-backdrop-filter: blur(28px) saturate(140%); backdrop-filter: blur(28px) saturate(140%);
+      -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
       border: 1px solid rgb(var(--line) / .11);
       border-radius: 1.75rem;
-      box-shadow: inset 0 1px 0 rgb(var(--line) / .12), 0 18px 40px -26px rgba(2, 6, 23, .65);
-      transition: border-color .35s ease, transform .35s cubic-bezier(.16,1,.3,1), box-shadow .35s ease;
+      box-shadow: inset 0 1px 0 rgb(var(--line) / .12), 0 16px 34px -24px rgba(2, 6, 23, .6);
+      transition: border-color .3s ease, transform .3s cubic-bezier(.16,1,.3,1), box-shadow .3s ease;
     }
     .bento::before {
       content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .35s;
@@ -156,6 +156,21 @@
       box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 28px 60px -24px rgba(2,6,23,.8), 0 0 36px -12px rgba(37,99,235,.32);
     }
     html.hc .bento { border: 2px solid #fff; background: #000; box-shadow: none; }
+
+    /* Android / mobile / touch performance mode: eliminate multi-layer backdrop-blur & fixed filter jank */
+    @media (hover: none), (max-width: 768px) {
+      .bento {
+        -webkit-backdrop-filter: none; backdrop-filter: none;
+        background: rgba(255, 255, 255, 0.94);
+        box-shadow: 0 10px 24px -18px rgba(2, 6, 23, .45);
+      }
+      .dark .bento { background: rgba(18, 27, 56, 0.94); }
+      header > .bento, [role="dialog"] { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+      .bento::before, .noise-layer, #ambient-canvas { display: none !important; }
+      .glow-layer, .hero-beam::after, .text-shimmer { animation: none !important; }
+      .bento-hover:hover { transform: none; }
+    }
+    .perf-section { content-visibility: auto; contain-intrinsic-size: auto 600px; }
 
     /* Flagship animated gradient border beam on Hero */
     .hero-beam { position: relative; }
@@ -219,8 +234,8 @@
     input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 999px; background: #22D3EE; border: 3px solid rgb(var(--canvas)); cursor: pointer; }
     input[type=range]:disabled { opacity: .4; }
 
-    /* Audio bars */
-    .eq-bar { flex: 1; border-radius: 4px 4px 1px 1px; background: linear-gradient(to top, #2563EB, #06B6D4 60%, #67E8F9); min-height: 4%; transition: height .08s linear; }
+    /* Audio bars (GPU-composited scaleY, zero layout reflow) */
+    .eq-bar { flex: 1; height: 100%; transform-origin: bottom; transform: scaleY(0.25); border-radius: 4px 4px 1px 1px; background: linear-gradient(to top, #2563EB, #06B6D4 60%, #67E8F9); will-change: transform; }
 
     /* Focus ring (WCAG 2.2 AA) */
     *:focus-visible { outline: 3px solid #FBBF24 !important; outline-offset: 3px !important; border-radius: 8px; }
@@ -634,7 +649,7 @@
     </section>
 
     <!-- ===================== 4B. MEDIA, YOUTUBE & SOCIALS ===================== -->
-    <section id="media" aria-labelledby="media-title" class="pt-20">
+    <section id="media" aria-labelledby="media-title" class="pt-20 perf-section">
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-6">
         <div class="space-y-2">
           <p class="eyebrow text-secondary-700 dark:text-secondary-400">V I Studio · Media &amp; Channels</p>
@@ -701,10 +716,13 @@
 
       <p id="video-count" class="sr-only" aria-live="polite"></p>
       <ul id="video-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></ul>
+      <div id="vid-more-wrap" class="mt-6 text-center hidden">
+        <button type="button" id="vid-more-btn" onclick="toggleAllVideos()" class="px-6 py-3 rounded-xl border border-line/15 hover:border-primary-500/50 hover:bg-line/5 text-sm font-semibold">Show all 30 videos</button>
+      </div>
     </section>
 
     <!-- ===================== 5. SPECIAL EDUCATION & ACCESSIBILITY ===================== -->
-    <section id="education" aria-labelledby="edu-title" class="pt-20">
+    <section id="education" aria-labelledby="edu-title" class="pt-20 perf-section">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
 
         <div class="bento reveal lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-8">
@@ -774,7 +792,7 @@
     </section>
 
     <!-- ===================== 6. DIRECT COMMUNICATIONS ===================== -->
-    <section id="contact" aria-labelledby="contact-title" class="pt-20">
+    <section id="contact" aria-labelledby="contact-title" class="pt-20 perf-section">
       <div class="mb-6 space-y-2">
         <p class="eyebrow text-primary-600 dark:text-primary-400">Direct Communications</p>
         <h2 id="contact-title" class="font-display font-extrabold text-3xl sm:text-5xl">Let's build something together</h2>
@@ -861,8 +879,8 @@
   </main>
 
   <!-- ===================== FOOTER ===================== -->
-  <footer class="border-t border-line/10 bg-canvas2/40 backdrop-blur-xl">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-12 space-y-8">
+  <footer class="border-t border-line/10 bg-canvas2/40">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 pt-12 pb-24 sm:pb-12 space-y-8">
       <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
         <div class="md:col-span-5 space-y-3">
           <div class="flex items-center gap-3">
@@ -1181,13 +1199,16 @@
     typeEffect();
 
     /* ---------------- Cursor glow + reveal ---------------- */
-    document.addEventListener('pointermove', e => {
-      const card = e.target.closest?.('.bento');
-      if (!card) return;
-      const r = card.getBoundingClientRect();
-      card.style.setProperty('--mx', `${e.clientX - r.left}px`);
-      card.style.setProperty('--my', `${e.clientY - r.top}px`);
-    });
+    const hasFinePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (hasFinePointer) {
+      document.addEventListener('pointermove', e => {
+        const card = e.target.closest?.('.bento');
+        if (!card) return;
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        card.style.setProperty('--my', `${e.clientY - r.top}px`);
+      }, { passive: true });
+    }
     const io = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
       entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
     }, { threshold: 0.08 }) : null;
@@ -1301,7 +1322,8 @@
     function toggleAudio() {
       if (!actx) buildGraph();
       audioOn = !audioOn;
-      if (audioOn) { actx.resume(); step = 0; scheduleNotes(); } else { clearTimeout(noteTimer); }
+      if (audioOn) { actx.resume(); step = 0; scheduleNotes(); requestAnimationFrame(drawBars); }
+      else { clearTimeout(noteTimer); drawStaticBars(); }
       $('audio-play').setAttribute('aria-pressed', String(audioOn));
       $('audio-play-label').textContent = audioOn ? 'Stop preview' : 'Play preview';
       $('audio-play-icon').innerHTML = audioOn ? '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>' : '<path d="M8 5v14l11-7z"/>';
@@ -1329,26 +1351,25 @@
     applyFx();
 
     const freqData = new Uint8Array(128);
-    function drawBars(ts) {
-      if (audioOn && N) {
-        N.analyser.getByteFrequencyData(freqData);
-        for (let i = 0; i < BAR_COUNT; i++) {
-          const idx = Math.floor(Math.pow(i / BAR_COUNT, 1.6) * 100) + 1; // log-ish spread
-          bars[i].style.height = Math.max(4, freqData[idx] / 255 * 100) + '%';
-        }
-      } else if (!prefersReducedMotion()) {
-        const tt = ts / 1000;
-        const shape = (i) => (fx.eq && i > 22 && i < 30 ? 1.25 : 1) * (fx.comp ? 0.85 : 1);
-        for (let i = 0; i < BAR_COUNT; i++) {
-          const v = 0.18 + 0.22 * Math.abs(Math.sin(tt * 1.6 + i * 0.45)) * Math.abs(Math.cos(tt * 0.7 + i * 0.13)) + (i < 10 ? 0.12 : 0);
-          bars[i].style.height = Math.min(100, v * 100 * shape(i)) + '%';
-        }
-      } else {
-        bars.forEach((b, i) => { b.style.height = (20 + 15 * Math.sin(i / 4)) + '%'; });
+    function drawStaticBars() {
+      const shape = (i) => (fx.eq && i > 22 && i < 30 ? 1.25 : 1) * (fx.comp ? 0.85 : 1);
+      for (let i = 0; i < BAR_COUNT; i++) {
+        const v = Math.min(1, (0.22 + 0.18 * Math.sin(i * 0.45) + (i < 10 ? 0.14 : 0)) * shape(i));
+        bars[i].style.transform = `scaleY(${Math.max(0.06, v).toFixed(3)})`;
+      }
+    }
+    function drawBars() {
+      if (!audioOn || !N) return;
+      N.analyser.getByteFrequencyData(freqData);
+      for (let i = 0; i < BAR_COUNT; i++) {
+        const idx = Math.floor(Math.pow(i / BAR_COUNT, 1.6) * 100) + 1;
+        const s = Math.max(0.05, freqData[idx] / 255);
+        bars[i].style.transform = `scaleY(${s.toFixed(3)})`;
       }
       requestAnimationFrame(drawBars);
     }
-    requestAnimationFrame(drawBars);
+    drawStaticBars();
+    document.querySelectorAll('.fx-toggle, #eq-range, #comp-range').forEach(el => el.addEventListener('click', () => { if (!audioOn) drawStaticBars(); }));
 
     /* ================= AI PLAYGROUND ================= */
     const tabs = [...document.querySelectorAll('.ai-tab')];
@@ -1736,6 +1757,8 @@
       { id: 'dehvs2WHrVg', title: 'Best Video (#shorts)', dur: 0, cat: 'short', tag: 'Short' }
     ];
     let activeVFilter = 'all';
+    let showAllVids = false;
+    function toggleAllVideos() { showAllVids = !showAllVids; renderVideos(); }
     function fmtDur(sec) {
       if (!sec) return 'Short';
       const m = Math.floor(sec / 60), s = sec % 60;
@@ -1744,15 +1767,17 @@
     function renderVideos() {
       const grid = $('video-grid'); if (!grid) return;
       const q = ($('vid-search')?.value || '').trim().toLowerCase();
-      const list = mediaVideos.filter(v => (activeVFilter === 'all' || v.cat === activeVFilter || (activeVFilter === 'short' && v.dur === 0)) && (!q || v.title.toLowerCase().includes(q)));
+      const filtered = mediaVideos.filter(v => (activeVFilter === 'all' || v.cat === activeVFilter || (activeVFilter === 'short' && v.dur === 0)) && (!q || v.title.toLowerCase().includes(q)));
+      const limit = (activeVFilter === 'all' && !q && !showAllVids) ? 9 : filtered.length;
+      const list = filtered.slice(0, limit);
       grid.innerHTML = '';
       list.forEach(v => {
         const li = document.createElement('li');
-        li.className = 'bento bento-hover reveal overflow-hidden flex flex-col';
+        li.className = 'bento bento-hover overflow-hidden flex flex-col';
         li.innerHTML = `
           <button type="button" class="text-left flex flex-col h-full w-full group" aria-haspopup="dialog">
             <div class="relative w-full aspect-video bg-canvas2 overflow-hidden">
-              <img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+              <img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" width="320" height="180" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
               <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/80 text-white font-mono text-[11px]">${fmtDur(v.dur)}</span>
               <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-primary-600/90 text-white font-mono text-[10px]">${v.tag}</span>
             </div>
@@ -1765,8 +1790,13 @@
         li.querySelector('button').addEventListener('click', e => openVideoModal(v, e.currentTarget));
         grid.appendChild(li);
       });
-      observeReveal(grid);
-      $('video-count').textContent = `${list.length} video${list.length === 1 ? '' : 's'} shown`;
+      const moreWrap = $('vid-more-wrap'), moreBtn = $('vid-more-btn');
+      if (moreWrap && moreBtn) {
+        const canToggle = activeVFilter === 'all' && !q && filtered.length > 9;
+        moreWrap.classList.toggle('hidden', !canToggle);
+        moreBtn.textContent = showAllVids ? 'Show fewer videos' : `Show all ${filtered.length} videos`;
+      }
+      $('video-count').textContent = `${list.length} of ${filtered.length} videos shown`;
     }
     document.querySelectorAll('.vid-filter-btn').forEach(b => b.addEventListener('click', () => {
       activeVFilter = b.dataset.vfilter;
@@ -1812,10 +1842,12 @@
     });
 
     /* ================= FLAGSHIP POLISH (LASER, TILT, COUNTERS, AMBIENT CANVAS) ================= */
-    // Scroll laser & active nav highlight
+    // Scroll laser & active nav highlight (rAF-throttled)
     const navLinks = [...document.querySelectorAll('header nav[aria-label="Main"] a')];
     const navSections = navLinks.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
-    function onScroll() {
+    let scrollTicking = false;
+    function updateScrollUI() {
+      scrollTicking = false;
       const h = document.documentElement.scrollHeight - window.innerHeight;
       const pct = h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0;
       const laser = $('scroll-laser');
@@ -1826,20 +1858,24 @@
       }
       navLinks.forEach(a => a.classList.toggle('nav-active', a.getAttribute('href') === activeId));
     }
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
+    window.addEventListener('scroll', () => {
+      if (!scrollTicking) { scrollTicking = true; requestAnimationFrame(updateScrollUI); }
+    }, { passive: true });
+    updateScrollUI();
 
-    // Subtle 3D tilt on hero portrait card
-    document.querySelectorAll('.tilt-card').forEach(card => {
-      card.addEventListener('pointermove', e => {
-        if (prefersReducedMotion()) return;
-        const r = card.getBoundingClientRect();
-        const x = (e.clientX - r.left) / r.width - 0.5;
-        const y = (e.clientY - r.top) / r.height - 0.5;
-        card.style.transform = `perspective(900px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 5).toFixed(2)}deg) translateY(-2px)`;
+    // Subtle 3D tilt on hero portrait card (desktop pointer only)
+    if (hasFinePointer) {
+      document.querySelectorAll('.tilt-card').forEach(card => {
+        card.addEventListener('pointermove', e => {
+          if (prefersReducedMotion()) return;
+          const r = card.getBoundingClientRect();
+          const x = (e.clientX - r.left) / r.width - 0.5;
+          const y = (e.clientY - r.top) / r.height - 0.5;
+          card.style.transform = `perspective(900px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 5).toFixed(2)}deg) translateY(-2px)`;
+        }, { passive: true });
+        card.addEventListener('pointerleave', () => { card.style.transform = ''; });
       });
-      card.addEventListener('pointerleave', () => { card.style.transform = ''; });
-    });
+    }
 
     // Animated stat counters
     if ('IntersectionObserver' in window) {
@@ -1860,47 +1896,51 @@
       document.querySelectorAll('.stat-num').forEach(el => statIo.observe(el));
     }
 
-    // Subtle luminous constellation canvas
+    // Subtle luminous constellation canvas (desktop high-core only, ~30fps, pauses when tab hidden)
     (function initAmbientCanvas() {
+      if (!hasFinePointer || window.innerWidth < 768 || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)) return;
       const canvas = $('ambient-canvas'); if (!canvas) return;
       const ctx = canvas.getContext('2d');
-      let w = 0, h = 0, pts = [];
+      let w = 0, h = 0, pts = [], last = 0;
       function resize() {
         w = canvas.width = window.innerWidth;
         h = canvas.height = window.innerHeight;
-        const count = Math.min(48, Math.max(18, Math.floor((w * h) / 36000)));
+        const count = Math.min(36, Math.max(16, Math.floor((w * h) / 48000)));
         pts = Array.from({ length: count }, () => ({
           x: Math.random() * w, y: Math.random() * h,
-          vx: (Math.random() - 0.5) * 0.28, vy: (Math.random() - 0.5) * 0.28,
-          r: Math.random() * 1.6 + 0.6
+          vx: (Math.random() - 0.5) * 0.32, vy: (Math.random() - 0.5) * 0.32,
+          r: Math.random() * 1.5 + 0.6
         }));
       }
       resize();
       window.addEventListener('resize', resize, { passive: true });
-      function frame() {
-        if (!prefersReducedMotion() && !document.documentElement.classList.contains('hc')) {
-          ctx.clearRect(0, 0, w, h);
-          const dark = document.documentElement.classList.contains('dark');
-          const dotColor = dark ? 'rgba(96, 165, 250, 0.45)' : 'rgba(37, 99, 235, 0.25)';
-          const lineRgb = dark ? '34, 211, 238' : '37, 99, 235';
-          for (let i = 0; i < pts.length; i++) {
-            const p = pts[i];
-            p.x += p.vx; p.y += p.vy;
-            if (p.x < 0 || p.x > w) p.vx *= -1;
-            if (p.y < 0 || p.y > h) p.vy *= -1;
-            ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-            ctx.fillStyle = dotColor; ctx.fill();
-            for (let j = i + 1; j < pts.length; j++) {
-              const q = pts[j], dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy);
-              if (d < 135) {
-                ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y);
-                ctx.strokeStyle = `rgba(${lineRgb}, ${((1 - d / 135) * (dark ? 0.14 : 0.08)).toFixed(3)})`;
-                ctx.lineWidth = 0.8; ctx.stroke();
+      function frame(ts) {
+        if (!document.hidden && ts - last > 33) {
+          last = ts;
+          if (!prefersReducedMotion() && !document.documentElement.classList.contains('hc')) {
+            ctx.clearRect(0, 0, w, h);
+            const dark = document.documentElement.classList.contains('dark');
+            const dotColor = dark ? 'rgba(96, 165, 250, 0.45)' : 'rgba(37, 99, 235, 0.25)';
+            const lineRgb = dark ? '34, 211, 238' : '37, 99, 235';
+            for (let i = 0; i < pts.length; i++) {
+              const p = pts[i];
+              p.x += p.vx; p.y += p.vy;
+              if (p.x < 0 || p.x > w) p.vx *= -1;
+              if (p.y < 0 || p.y > h) p.vy *= -1;
+              ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+              ctx.fillStyle = dotColor; ctx.fill();
+              for (let j = i + 1; j < pts.length; j++) {
+                const q = pts[j], dx = p.x - q.x, dy = p.y - q.y, d2 = dx * dx + dy * dy;
+                if (d2 < 18225) {
+                  ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y);
+                  ctx.strokeStyle = `rgba(${lineRgb}, ${((1 - d2 / 18225) * (dark ? 0.14 : 0.08)).toFixed(3)})`;
+                  ctx.lineWidth = 0.8; ctx.stroke();
+                }
               }
             }
+          } else {
+            ctx.clearRect(0, 0, w, h);
           }
-        } else {
-          ctx.clearRect(0, 0, w, h);
         }
         requestAnimationFrame(frame);
       }
