@@ -1,14 +1,12 @@
 // Service Worker for Syed Ghayyas Ud Din Portfolio
-const CACHE_NAME = 'sg-portfolio-v3';
-const OFFLINE_URL = '/offline.html';
+const CACHE_NAME = 'sg-portfolio-v4';
+const OFFLINE_URL = './offline.html';
 
 const ASSETS_TO_CACHE = [
-  '/',
-  '/index.html',
-  '/offline.html',
-  '/profile.jpg',
-  'https://cdn.tailwindcss.com',
-  'https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap'
+  './',
+  './index.html',
+  './offline.html',
+  './profile.jpg'
 ];
 
 self.addEventListener('install', (event) => {
@@ -43,8 +41,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
       .then((networkResponse) => {
-        // If successful network response, clone it to cache
-        if (networkResponse && networkResponse.status === 200) {
+        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
           const responseToCache = networkResponse.clone();
           caches.open(CACHE_NAME).then((cache) => {
             cache.put(event.request, responseToCache);
@@ -53,7 +50,6 @@ self.addEventListener('fetch', (event) => {
         return networkResponse;
       })
       .catch(async () => {
-        // Network failed (server is offline/inactive)
         const cachedResponse = await caches.match(event.request);
         if (cachedResponse) {
           return cachedResponse;
@@ -61,7 +57,7 @@ self.addEventListener('fetch', (event) => {
         if (event.request.mode === 'navigate') {
           return caches.match(OFFLINE_URL);
         }
-        return new Response('Offline: Server inactive', {
+        return new Response('Offline: Resource unavailable', {
           status: 503,
           statusText: 'Service Unavailable',
           headers: new Headers({ 'Content-Type': 'text/plain' })

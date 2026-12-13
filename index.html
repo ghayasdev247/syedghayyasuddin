@@ -11,7 +11,8 @@
   <meta property="og:title" content="Syed Ghayyas Ud Din | Software Developer, AI Integrator &amp; Educator">
   <meta property="og:description" content="Mobile apps, AI automations and accessible audio systems, built with Gemini, AndroLua+, React Native and REAPER.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="profile.jpg">
+  <meta property="og:url" content="https://ghayasdev247.github.io/syedghayyasuddin/">
+  <meta property="og:image" content="https://ghayasdev247.github.io/syedghayyasuddin/profile.jpg">
   <link rel="manifest" href="public/manifest.json">
 
   <!-- Typography (DESIGN.md §3): Poppins display, Inter body, Fira Code mono -->
@@ -97,8 +98,8 @@
       --glow-a: transparent; --glow-b: transparent; --glow-c: transparent;
     }
 
-    html { font-size: var(--font-scale); scroll-behavior: smooth; scroll-padding-top: 5.5rem; }
-    body { background: rgb(var(--canvas)); color: rgb(var(--ink)); }
+    html { font-size: var(--font-scale); scroll-behavior: smooth; scroll-padding-top: 5.5rem; overflow-x: clip; }
+    body { background: rgb(var(--canvas)); color: rgb(var(--ink)); overflow-x: clip; }
 
     /* Dynamic radial glows + animated aurora */
     .glow-layer {
@@ -136,7 +137,7 @@
 
     /* Bento card: specular glass + micro-border + cursor glow */
     .bento {
-      position: relative; overflow: hidden; isolation: isolate;
+      position: relative; overflow: hidden; isolation: isolate; min-width: 0;
       background: var(--surface);
       -webkit-backdrop-filter: blur(28px) saturate(140%); backdrop-filter: blur(28px) saturate(140%);
       border: 1px solid rgb(var(--line) / .11);
@@ -188,6 +189,8 @@
     /* Seamless infinite tech marquee */
     .marquee-wrap {
       overflow: hidden;
+      max-width: 100%;
+      min-width: 0;
       -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
       mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
     }
@@ -303,7 +306,7 @@
     </nav>
   </header>
 
-  <main id="main-content" tabindex="-1" class="focus:outline-none max-w-7xl mx-auto px-3 sm:px-6 pb-24">
+  <main id="main-content" tabindex="-1" class="focus:outline-none w-full max-w-7xl mx-auto px-3 sm:px-6 pb-24 overflow-x-clip">
 
     <!-- ===================== 1. HERO BENTO ===================== -->
     <section id="hero" aria-labelledby="hero-title" class="pt-8 sm:pt-12">
@@ -328,7 +331,7 @@
             <p class="text-base sm:text-lg text-muted max-w-2xl leading-relaxed">
               I ship lightweight Android utilities, Gemini-powered automations and studio-grade vocal production, and I design every one of them to work with screen readers first.
             </p>
-            <p class="font-mono text-sm text-muted px-3.5 py-2 rounded-xl bg-canvas/50 border border-line/10 w-fit" aria-hidden="true">
+            <p class="font-mono text-xs sm:text-sm text-muted px-3.5 py-2 rounded-xl bg-canvas/50 border border-line/10 max-w-full w-fit overflow-hidden text-ellipsis whitespace-nowrap" aria-hidden="true">
               <span class="text-secondary-600 dark:text-secondary-400">$</span> now_building <span class="text-ink font-medium" id="typing-text"></span><span class="animate-pulse text-secondary-500">▍</span>
             </p>
           </div>
@@ -529,9 +532,9 @@
           </div>
 
           <div role="tablist" aria-label="AI workflow" class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-line/5 border border-line/10 text-sm font-semibold">
-            <button role="tab" id="tab-ocr" aria-controls="panel-ocr" aria-selected="true" tabindex="0" class="ai-tab py-2 rounded-lg">OCR</button>
-            <button role="tab" id="tab-tts" aria-controls="panel-tts" aria-selected="false" tabindex="-1" class="ai-tab py-2 rounded-lg">Speech</button>
-            <button role="tab" id="tab-sum" aria-controls="panel-sum" aria-selected="false" tabindex="-1" class="ai-tab py-2 rounded-lg">Summary</button>
+            <button type="button" role="tab" id="tab-ocr" aria-controls="panel-ocr" aria-selected="true" tabindex="0" class="ai-tab py-2 rounded-lg">OCR</button>
+            <button type="button" role="tab" id="tab-tts" aria-controls="panel-tts" aria-selected="false" tabindex="-1" class="ai-tab py-2 rounded-lg">Speech</button>
+            <button type="button" role="tab" id="tab-sum" aria-controls="panel-sum" aria-selected="false" tabindex="-1" class="ai-tab py-2 rounded-lg">Summary</button>
           </div>
 
           <!-- OCR -->
@@ -542,7 +545,15 @@
               <span class="text-xs text-muted" id="ocr-file-name">Urdu or English · JPG / PNG · max 4 MB</span>
             </label>
             <input id="ocr-file" type="file" accept="image/*" class="sr-only">
-            <button type="button" onclick="runOCR()" class="w-full py-2.5 rounded-xl bg-primary-600 hover:bg-primary-500 text-white text-sm font-semibold">Extract text</button>
+            <div class="flex gap-2">
+              <label for="ocr-lang" class="sr-only">OCR language</label>
+              <select id="ocr-lang" class="px-3 py-2.5 rounded-xl bg-canvas/60 border border-line/15 text-xs font-medium text-ink">
+                <option value="eng">English</option>
+                <option value="urd">Urdu</option>
+                <option value="eng+urd">Eng + Urdu</option>
+              </select>
+              <button type="button" onclick="runOCR()" class="flex-1 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-500 text-white text-sm font-semibold">Extract text</button>
+            </div>
           </div>
 
           <!-- TTS -->
@@ -1407,9 +1418,10 @@
       setOutput('› Loading local OCR engine (no API key needed)…', 'busy');
       try {
         const T = await loadTesseract();
+        const lang = $('ocr-lang')?.value || 'eng';
         const url = URL.createObjectURL(f);
-        const { data: { text } } = await T.recognize(url, 'eng', {
-          logger: m => { if (m.status === 'recognizing text') setOutput(`› Extracting text locally… ${Math.round((m.progress || 0) * 100)}%`, 'busy'); }
+        const { data: { text } } = await T.recognize(url, lang, {
+          logger: m => { if (m.status === 'recognizing text') setOutput(`› Extracting text locally (${lang})… ${Math.round((m.progress || 0) * 100)}%`, 'busy'); }
         });
         URL.revokeObjectURL(url);
         const clean = (text || '').trim();
